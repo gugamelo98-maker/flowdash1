@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FlowDash — O dashboard da sua campanha</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --bg:#070B12;--panel:#0D1320;--panel2:#111A2C;--panel3:#172238;--line:#26344D;
+      --text:#EEF4FF;--muted:#8EA0BC;--muted2:#64748B;--blue:#4F8CFF;--cyan:#19D3DA;
+      --green:#22C55E;--red:#EF4444;--amber:#F59E0B;--purple:#8B5CF6;--white:#fff;
+      --shadow:0 18px 60px rgba(0,0,0,.35);--radius:18px;
+    }
+    body{font-family:Inter,system-ui,sans-serif;background:radial-gradient(circle at top left,rgba(79,140,255,.16),transparent 30%),radial-gradient(circle at top right,rgba(25,211,218,.12),transparent 26%),var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+    body:before{content:"";position:fixed;inset:0;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:44px 44px;pointer-events:none}
+    button,input,select{font:inherit}button{cursor:pointer}.hidden{display:none!important}
+    /* Layout */
+    .app{position:relative;z-index:1;display:grid;grid-template-columns:280px 1fr;min-height:100vh}
+    .sidebar{border-right:1px solid var(--line);background:rgba(9,14,24,.92);backdrop-filter:blur(18px);padding:24px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:0}
+    .brand{display:flex;gap:12px;align-items:center;margin-bottom:26px}
+    .mark{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--blue),var(--cyan));display:grid;place-items:center;font-weight:900;font-size:20px;box-shadow:0 14px 36px rgba(79,140,255,.28)}
+    .brand h1{font-size:22px;letter-spacing:-.7px}.brand p{font-size:11px;color:var(--muted);margin-top:2px}
+    .profile{padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--panel);margin-bottom:18px}
+    .profile small{color:var(--muted);display:block;font-size:11px;margin-bottom:4px}.profile strong{font-size:14px}
+    .nav{display:grid;gap:6px;flex:1}
+    .nav button{width:100%;border:1px solid transparent;background:transparent;color:var(--muted);border-radius:12px;padding:12px 14px;text-align:left;font-weight:700;display:flex;gap:10px;align-items:center;font-size:14px;transition:all .15s}
+    .nav button.active,.nav button:hover{background:var(--panel2);border-color:var(--line);color:var(--text)}
+    .nav .logout{margin-top:auto;color:var(--red)!important}
+    .main{padding:28px;max-width:1500px;width:100%;margin:0 auto}
+    /* Topbar */
+    .topbar{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;margin-bottom:24px;flex-wrap:wrap}
+    .eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:2px;color:var(--cyan);font-weight:800}
+    .title{font-size:32px;line-height:1.1;letter-spacing:-1.2px;margin-top:6px}
+    .subtitle{color:var(--muted);margin-top:8px;font-size:14px}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    /* Buttons */
+    .btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 16px;border-radius:12px;font-weight:700;font-size:13px;display:flex;align-items:center;gap:6px;transition:all .15s}
+    .btn.primary{border:0;background:linear-gradient(135deg,var(--blue),var(--cyan));color:#03101A}
+    .btn.green{border:0;background:var(--green);color:#03140A}
+    .btn.red{border:0;background:var(--red);color:white}
+    .btn.amber{border:0;background:var(--amber);color:#1a1000}
+    .btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+    /* Grid */
+    .grid{display:grid;gap:14px}
+    /* Metrics */
+    .metrics{grid-template-columns:repeat(6,minmax(140px,1fr));margin-bottom:20px}
+    .card{background:linear-gradient(180deg,rgba(17,26,44,.95),rgba(13,19,32,.95));border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+    .metric{padding:20px;min-height:120px;position:relative;overflow:hidden}
+    .metric::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:var(--radius) var(--radius) 0 0}
+    .metric.blue::before{background:linear-gradient(90deg,var(--blue),var(--cyan))}
+    .metric.green::before{background:var(--green)}
+    .metric.red::before{background:var(--red)}
+    .metric.amber::before{background:var(--amber)}
+    .metric.purple::before{background:var(--purple)}
+    .metric .label{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);font-weight:900}
+    .metric .value{font-size:34px;font-weight:900;letter-spacing:-1.5px;margin-top:10px}
+    .metric .percent{font-size:12px;color:var(--muted);margin-top:6px;font-weight:600}
+    .metric.green .value{color:var(--green)}.metric.red .value{color:var(--red)}
+    .metric.amber .value{color:var(--amber)}.metric.blue .value{color:var(--blue)}.metric.purple .value{color:var(--purple)}
+    /* Toolbar */
+    .toolbar{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+    .filters{display:flex;gap:8px;flex-wrap:wrap}
+    .input,.select{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:11px 14px;outline:none;font-size:13px;transition:border-color .15s}
+    .input:focus,.select:focus{border-color:var(--blue)}
+    .select{min-width:170px}.input{min-width:200px}
+    /* Live badge */
+    .live-badge{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--green);font-weight:700;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.2);padding:6px 12px;border-radius:100px}
+    .live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite}
+    @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+    /* Panel */
+    .panel{padding:20px}
+    .sectionTitle{font-size:17px;font-weight:900;letter-spacing:-.4px;margin-bottom:4px}
+    .sectionDesc{color:var(--muted);font-size:13px;margin-bottom:16px}
+    /* Table */
+    .tableWrap{overflow:auto;border-radius:14px;border:1px solid var(--line)}
+    table{width:100%;border-collapse:collapse;min-width:700px;background:rgba(13,19,32,.65)}
+    th{background:var(--panel3);color:var(--muted);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;text-align:left;padding:13px 16px;border-bottom:1px solid var(--line);white-space:nowrap}
+    td{padding:13px 16px;border-bottom:1px solid rgba(38,52,77,.5);font-size:13px;white-space:nowrap}
+    td.mono{font-family:'JetBrains Mono',monospace;font-size:12px}
+    tbody tr:last-child td{border-bottom:none}
+    tbody tr:hover{background:rgba(79,140,255,.06)}
+    /* Badges */
+    .badge{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 10px;font-weight:700;font-size:11px;white-space:nowrap}
+    .bGreen{background:rgba(34,197,94,.12);color:var(--green);border:1px solid rgba(34,197,94,.25)}
+    .bRed{background:rgba(239,68,68,.12);color:var(--red);border:1px solid rgba(239,68,68,.25)}
+    .bAmber{background:rgba(245,158,11,.12);color:var(--amber);border:1px solid rgba(245,158,11,.25)}
+    .bBlue{background:rgba(79,140,255,.12);color:var(--blue);border:1px solid rgba(79,140,255,.25)}
+    .bPurple{background:rgba(139,92,246,.12);color:var(--purple);border:1px solid rgba(139,92,246,.25)}
+    /* Tabs */
+    .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+    .tab{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:12px;padding:10px 16px;font-weight:700;font-size:13px;transition:all .15s}
+    .tab.active{background:linear-gradient(135deg,rgba(79,140,255,.22),rgba(25,211,218,.12));color:var(--text);border-color:rgba(79,140,255,.6)}
+    /* Two cols */
+    .twoCols{grid-template-columns:1.15fr .85fr}
+    /* Form */
+    .formGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .field label{display:block;color:var(--muted);font-size:11px;font-weight:900;letter-spacing:.5px;margin:0 0 6px;text-transform:uppercase}
+    .field input,.field select{width:100%}
+    /* Login */
+    .login{min-height:100vh;display:grid;place-items:center;padding:24px;position:relative;z-index:1}
+    .loginCard{width:min(460px,100%);padding:32px}
+    .loginCard .brand{margin-bottom:24px}
+    .hint{padding:12px 14px;border:1px solid rgba(79,140,255,.3);border-radius:12px;background:rgba(79,140,255,.07);color:var(--muted);font-size:12px;margin:14px 0;line-height:1.6}
+    .small{font-size:12px;color:var(--muted)}
+    /* Client list */
+    .clientList{display:grid;gap:8px}
+    .clientItem{padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);display:flex;justify-content:space-between;gap:12px;align-items:center}
+    .clientItem strong{display:block;font-size:14px}.clientItem span{font-size:12px;color:var(--muted)}
+    /* Notice */
+    .notice{padding:14px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);background:rgba(255,255,255,.02);font-size:13px;line-height:1.6}
+    /* Progress bar */
+    .progress{height:6px;border-radius:999px;background:#0A101C;overflow:hidden;margin-top:10px;border:1px solid var(--line)}
+    .progress i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--cyan));border-radius:999px;transition:width .5s}
+    /* Empty */
+    .emptyRow td{text-align:center;color:var(--muted);padding:40px!important}
+    /* Responsive */
+    @media(max-width:1200px){.metrics{grid-template-columns:repeat(3,1fr)}}
+    @media(max-width:1000px){.app{grid-template-columns:1fr}.sidebar{position:relative;height:auto;flex-direction:row;flex-wrap:wrap;gap:12px}.metrics{grid-template-columns:repeat(2,1fr)}.twoCols{grid-template-columns:1fr}.topbar{flex-direction:column}.main{padding:18px}}
+    @media(max-width:640px){.metrics{grid-template-columns:1fr}.formGrid{grid-template-columns:1fr}.title{font-size:24px}.actions,.filters{width:100%}.input,.select,.btn{width:100%}}
+  </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<section class="login hidden" id="loginView">
+  <div class="card loginCard">
+    <div class="brand">
+      <div class="mark">F</div>
+      <div><h1>FlowDash</h1><p>O dashboard da sua campanha</p></div>
+    </div>
+    <div class="eyebrow">Acesso seguro</div>
+    <h2 class="title" style="font-size:26px;margin-bottom:20px">Entre no painel</h2>
+    <div class="grid" style="gap:12px">
+      <div class="field"><label>E-mail</label><input class="input" id="loginEmail" placeholder="seu@email.com" style="width:100%"></div>
+      <div class="field"><label>Senha</label><input class="input" id="loginPass" type="password" placeholder="••••••••" style="width:100%" onkeydown="if(event.key==='Enter')login()"></div>
+      <button class="btn primary" onclick="login()" style="width:100%;justify-content:center;padding:14px">Entrar no FlowDash</button>
+    </div>
+    <div id="loginError" class="hidden" style="margin-top:12px;color:var(--red);font-size:13px;text-align:center"></div>
+    <div class="hint" style="margin-top:16px">Admin: admin@flowdash.com / admin123</div>
+  </div>
+</section>
+
+<!-- APP -->
+<section class="app hidden" id="appView">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="mark">F</div>
+      <div><h1>FlowDash</h1><p>O dashboard da sua campanha</p></div>
+    </div>
+    <div class="profile">
+      <small>Usuário conectado</small>
+      <strong id="userName">—</strong>
+      <br><span class="small" id="userRole">—</span>
+    </div>
+    <div class="nav">
+      <button id="navDashboard" class="active" onclick="setView('dashboard')">📊 &nbsp;Dashboard</button>
+      <button id="navAdmin" onclick="setView('admin')">🔐 &nbsp;Admin & Acessos</button>
+      <button class="logout" onclick="logout()">↩ &nbsp;Sair</button>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <!-- DASHBOARD -->
+    <div id="dashboardView">
+      <div class="topbar">
+        <div>
+          <div class="eyebrow">Tempo real</div>
+          <h2 class="title">Métricas da campanha</h2>
+          <p class="subtitle">Acompanhe importações, enviados, falhas e retornos em tempo real.</p>
+        </div>
+        <div class="actions">
+          <div class="live-badge"><div class="live-dot"></div>Ao vivo</div>
+          <button class="btn" onclick="refreshData()">🔄 Atualizar</button>
+          <button class="btn green" onclick="exportData('csv')">⬇ CSV</button>
+          <button class="btn amber" onclick="exportData('xls')">⬇ Excel</button>
+          <button class="btn" onclick="exportData('xml')">⬇ XML</button>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="filters">
+          <select class="select" id="campaignSelect" onchange="selectCampaign(this.value)"></select>
+          <select class="select" id="statusFilter" onchange="renderTables()">
+            <option value="todos">Todos os envios</option>
+            <option value="Enviado">Somente enviados</option>
+            <option value="Falha">Somente falhas</option>
+          </select>
+          <select class="select" id="returnFilter" onchange="renderTables()">
+            <option value="todos">Todos os retornos</option>
+            <option value="Confirmou">Confirmar</option>
+            <option value="Bloqueou">Bloquear</option>
+          </select>
+          <input class="input" id="searchInput" oninput="renderTables()" placeholder="🔍 Buscar nome ou telefone">
+        </div>
+        <span class="small" id="lastUpdate">—</span>
+      </div>
+
+      <!-- Metrics -->
+      <section class="grid metrics">
+        <div class="card metric blue">
+          <div class="label">Total importações</div>
+          <div class="value" id="mTotal">0</div>
+          <div class="percent">base da campanha</div>
+        </div>
+        <div class="card metric green">
+          <div class="label">Enviados</div>
+          <div class="value" id="mSent">0</div>
+          <div class="percent" id="pSent">0% do total</div>
+        </div>
+        <div class="card metric red">
+          <div class="label">Falhas</div>
+          <div class="value" id="mFail">0</div>
+          <div class="percent" id="pFail">0% do total</div>
+        </div>
+        <div class="card metric amber">
+          <div class="label">Não enviados</div>
+          <div class="value" id="mNotSent">0</div>
+          <div class="percent" id="pNotSent">0% do total</div>
+        </div>
+        <div class="card metric purple">
+          <div class="label">Confirmar</div>
+          <div class="value" id="mConfirm">0</div>
+          <div class="percent" id="pConfirm">0% dos enviados</div>
+        </div>
+        <div class="card metric amber">
+          <div class="label">Bloquear</div>
+          <div class="value" id="mBlock">0</div>
+          <div class="percent" id="pBlock">0% dos enviados</div>
+        </div>
+      </section>
+
+      <!-- Tables -->
+      <section class="card panel">
+        <div class="tabs">
+          <button class="tab active" id="tabEnvios" onclick="setTab('envios')">📤 Envios & Falhas</button>
+          <button class="tab" id="tabRetornos" onclick="setTab('retornos')">💬 Retornos dos Leads</button>
+        </div>
+
+        <div id="enviosPanel">
+          <h3 class="sectionTitle">Envios, falhas e não enviados</h3>
+          <p class="sectionDesc">Tabela completa com status de cada disparo. Filtre por status acima.</p>
+          <div class="tableWrap">
+            <table>
+              <thead><tr><th>#</th><th>Nome</th><th>Telefone</th><th>Data</th><th>Hora</th><th>Status</th><th>Motivo da falha</th></tr></thead>
+              <tbody id="enviosBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="retornosPanel" class="hidden">
+          <h3 class="sectionTitle">Retornos dos leads</h3>
+          <p class="sectionDesc">Leads que clicaram em Confirmar ou Bloquear na mensagem.</p>
+          <div class="tableWrap">
+            <table>
+              <thead><tr><th>#</th><th>Nome</th><th>Telefone</th><th>Data</th><th>Hora</th><th>Retorno</th></tr></thead>
+              <tbody id="retornosBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ADMIN -->
+    <div id="adminView" class="hidden">
+      <div class="topbar">
+        <div>
+          <div class="eyebrow">Administração</div>
+          <h2 class="title">Acessos de clientes</h2>
+          <p class="subtitle">Crie usuários e defina quais campanhas cada cliente pode visualizar.</p>
+        </div>
+        <div class="actions">
+          <button class="btn primary" onclick="saveClient()">💾 Salvar acesso</button>
+        </div>
+      </div>
+
+      <div class="grid twoCols">
+        <section class="card panel">
+          <h3 class="sectionTitle">Criar acesso do cliente</h3>
+          <p class="sectionDesc">O cliente entra e visualiza apenas a campanha liberada para ele.</p>
+          <div class="formGrid">
+            <div class="field"><label>Nome do cliente</label><input class="input" id="clientName" placeholder="Ex: João Silva"></div>
+            <div class="field"><label>E-mail</label><input class="input" id="clientEmail" placeholder="cliente@email.com"></div>
+            <div class="field"><label>Senha de acesso</label><input class="input" id="clientPass" type="password" placeholder="Mínimo 6 caracteres"></div>
+            <div class="field"><label>Campanha liberada</label><select class="select" id="clientCampaign" style="width:100%"></select></div>
+          </div>
+          <div class="notice" style="margin-top:16px">
+            ⚠️ Os acessos ficam salvos no navegador (localStorage). Para produção com múltiplos dispositivos, integre ao Supabase Auth.
+          </div>
+        </section>
+
+        <section class="card panel">
+          <h3 class="sectionTitle">Clientes cadastrados</h3>
+          <p class="sectionDesc">Lista de acessos criados neste painel.</p>
+          <div class="clientList" id="clientsList"></div>
+        </section>
+      </div>
+    </div>
+
+  </main>
+</section>
+
+<script>
+const SUPABASE_URL='https://sfjxgbkvnjfvzbguwwhf.supabase.co';
+const SUPABASE_KEY='sb_publishable_T0uKB2lPjxlg5BQ0PTqoKg_-2cenMzA';
+const hdrs={apikey:SUPABASE_KEY,Authorization:`Bearer ${SUPABASE_KEY}`,'Content-Type':'application/json'};
+
+let state={user:null,campaigns:[],current:null,envios:[],retornos:[],tab:'envios'};
+let refreshInterval=null;
+
+// Demo data (fallback se Supabase não responder)
+const demoCampaigns=[{nome:'Campanha Crédito CLT - Abril',criada_em:new Date().toISOString()},{nome:'Aquecimento BM - Roberto',criada_em:new Date(Date.now()-86400000).toISOString()}];
+const demoEnvios=[
+  {campanha_nome:'Campanha Crédito CLT - Abril',nome:'Maria Souza',telefone:'5548991112233',data:'28/04/2026',hora:'09:12',status:'Enviado',motivo_falha:''},
+  {campanha_nome:'Campanha Crédito CLT - Abril',nome:'João Lima',telefone:'5548992223344',data:'28/04/2026',hora:'09:14',status:'Falha',motivo_falha:'Número inválido'},
+  {campanha_nome:'Campanha Crédito CLT - Abril',nome:'Carlos Mendes',telefone:'5548993334455',data:'28/04/2026',hora:'09:16',status:'Falha',motivo_falha:'Sem WhatsApp'},
+  {campanha_nome:'Campanha Crédito CLT - Abril',nome:'Ana Paula',telefone:'5548994445566',data:'28/04/2026',hora:'09:18',status:'Enviado',motivo_falha:''},
+  {campanha_nome:'Campanha Crédito CLT - Abril',nome:'Pedro Rocha',telefone:'5548995556677',data:'28/04/2026',hora:'09:20',status:'Enviado',motivo_falha:''},
+];
+const demoRetornos=[
+  {campanha_nome:'Campanha Crédito CLT - Abril',nome:'Maria Souza',telefone:'5548991112233',data:'28/04/2026',hora:'09:27',acao:'Confirmou'},
+  {campanha_nome:'Campanha Crédito CLT - Abril',nome:'Ana Paula',telefone:'5548994445566',data:'28/04/2026',hora:'09:31',acao:'Bloqueou'},
+];
+
+function pct(n,d){return d?((n/d)*100).toFixed(1).replace('.',',')+'%':'0%'}
+function clean(v){return(v??'').toString().replace(/[<>&"]/g,s=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[s]))}
+async function fetchJSON(url){const r=await fetch(url,{headers:hdrs});if(!r.ok)throw new Error('err');return r.json()}
+function users(){return JSON.parse(localStorage.getItem('fd_users')||'[]')}
+function setUsers(u){localStorage.setItem('fd_users',JSON.stringify(u))}
+
+// AUTH
+function login(){
+  const email=document.getElementById('loginEmail').value.trim();
+  const pass=document.getElementById('loginPass').value.trim();
+  const errEl=document.getElementById('loginError');
+  errEl.classList.add('hidden');
+
+  // Admin fixo
+  if(email==='admin@flowdash.com'&&pass==='admin123'){
+    state.user={name:'Administrador',email,role:'admin',campaigns:['*']};
+  } else {
+    const found=users().find(u=>u.email===email&&u.pass===pass);
+    if(!found){errEl.textContent='E-mail ou senha incorretos.';errEl.classList.remove('hidden');return;}
+    state.user={name:found.name,email:found.email,role:'cliente',campaigns:[found.campaign]};
+  }
+
+  document.getElementById('loginView').classList.add('hidden');
+  document.getElementById('appView').classList.remove('hidden');
+  document.getElementById('userName').textContent=state.user.name;
+  document.getElementById('userRole').textContent=state.user.role==='admin'?'Administrador':'Cliente';
+  document.getElementById('navAdmin').style.display=state.user.role==='admin'?'flex':'none';
+  init();
+}
+
+function logout(){
+  clearInterval(refreshInterval);
+  state={user:null,campaigns:[],current:null,envios:[],retornos:[],tab:'envios'};
+  document.getElementById('appView').classList.add('hidden');
+  document.getElementById('loginView').classList.remove('hidden');
+  document.getElementById('loginEmail').value='';
+  document.getElementById('loginPass').value='';
+}
+
+async function init(){
+  await loadCampaigns();
+  setView('dashboard');
+  refreshInterval=setInterval(()=>{if(!document.hidden)refreshData(false)},15000);
+}
+
+// CAMPAIGNS
+async function loadCampaigns(){
+  try{state.campaigns=await fetchJSON(`${SUPABASE_URL}/rest/v1/campanhas?select=*&order=criada_em.desc`)}
+  catch(e){state.campaigns=demoCampaigns}
+  if(state.user?.role==='cliente')state.campaigns=state.campaigns.filter(c=>state.user.campaigns.includes(c.nome));
+  if(!state.current&&state.campaigns[0])state.current=state.campaigns[0].nome;
+  renderCampaignSelect();
+  renderAdminCampaignSelect();
+  if(state.current)await loadCampaignData(state.current);
+}
+
+function renderCampaignSelect(){
+  const sel=document.getElementById('campaignSelect');
+  sel.innerHTML=state.campaigns.map(c=>`<option value="${clean(c.nome)}"${c.nome===state.current?' selected':''}>${clean(c.nome)}</option>`).join('')||'<option>Nenhuma campanha</option>';
+}
+
+function renderAdminCampaignSelect(){
+  const sel=document.getElementById('clientCampaign');
+  if(sel)sel.innerHTML=state.campaigns.map(c=>`<option value="${clean(c.nome)}">${clean(c.nome)}</option>`).join('');
+}
+
+async function selectCampaign(nome){state.current=nome;await loadCampaignData(nome)}
+
+async function refreshData(show=true){
+  if(show)document.getElementById('lastUpdate').textContent='Atualizando...';
+  await loadCampaignData(state.current);
+}
+
+async function loadCampaignData(nome){
+  if(!nome)return;
+  try{
+    [state.envios,state.retornos]=await Promise.all([
+      fetchJSON(`${SUPABASE_URL}/rest/v1/envios?campanha_nome=eq.${encodeURIComponent(nome)}&order=criado_em.asc`),
+      fetchJSON(`${SUPABASE_URL}/rest/v1/respostas?campanha_nome=eq.${encodeURIComponent(nome)}&order=criado_em.asc`)
+    ]);
+  }catch(e){
+    state.envios=demoEnvios.filter(x=>x.campanha_nome===nome);
+    state.retornos=demoRetornos.filter(x=>x.campanha_nome===nome);
+  }
+  renderMetrics();
+  renderTables();
+  document.getElementById('lastUpdate').textContent='Atualizado: '+new Date().toLocaleTimeString('pt-BR');
+}
+
+// METRICS
+function renderMetrics(){
+  const total=state.envios.length;
+  const sent=state.envios.filter(e=>e.status==='Enviado').length;
+  const fail=state.envios.filter(e=>e.status==='Falha').length;
+  const notSent=total-sent-fail;
+  const confirm=state.retornos.filter(r=>r.acao==='Confirmou').length;
+  const block=state.retornos.filter(r=>r.acao==='Bloqueou').length;
+
+  document.getElementById('mTotal').textContent=total;
+  document.getElementById('mSent').textContent=sent;
+  document.getElementById('mFail').textContent=fail;
+  document.getElementById('mNotSent').textContent=notSent<0?0:notSent;
+  document.getElementById('mConfirm').textContent=confirm;
+  document.getElementById('mBlock').textContent=block;
+
+  document.getElementById('pSent').textContent=pct(sent,total)+' do total importado';
+  document.getElementById('pFail').textContent=pct(fail,total)+' do total importado';
+  document.getElementById('pNotSent').textContent=pct(notSent<0?0:notSent,total)+' do total importado';
+  document.getElementById('pConfirm').textContent=pct(confirm,sent)+' dos enviados';
+  document.getElementById('pBlock').textContent=pct(block,sent)+' dos enviados';
+}
+
+// BADGES
+function statusBadge(s){
+  if(s==='Enviado')return`<span class="badge bGreen">● Enviado</span>`;
+  if(s==='Falha')return`<span class="badge bRed">● Falha</span>`;
+  return`<span class="badge bAmber">● Não enviado</span>`;
+}
+function actionBadge(a){
+  return(a==='Confirmou')?`<span class="badge bPurple">✓ Confirmou</span>`:`<span class="badge bAmber">⛔ Bloqueou</span>`;
+}
+
+// FILTERS
+function filteredEnvios(){
+  const status=document.getElementById('statusFilter').value;
+  const q=document.getElementById('searchInput').value.toLowerCase();
+  return state.envios.filter(e=>(status==='todos'||e.status===status)&&(`${e.nome} ${e.telefone}`.toLowerCase().includes(q)));
+}
+function filteredRetornos(){
+  const ret=document.getElementById('returnFilter').value;
+  const q=document.getElementById('searchInput').value.toLowerCase();
+  return state.retornos.filter(r=>(ret==='todos'||r.acao===ret)&&(`${r.nome} ${r.telefone}`.toLowerCase().includes(q)));
+}
+
+function renderTables(){
+  const envios=filteredEnvios();
+  const retornos=filteredRetornos();
+
+  document.getElementById('enviosBody').innerHTML=envios.length
+    ?envios.map((e,i)=>`<tr><td class="mono" style="color:var(--muted)">${i+1}</td><td>${clean(e.nome)||'—'}</td><td class="mono">${clean(e.telefone)||'—'}</td><td>${clean(e.data)||'—'}</td><td>${clean(e.hora)||'—'}</td><td>${statusBadge(e.status)}</td><td style="color:var(--muted)">${clean(e.motivo_falha)||'—'}</td></tr>`).join('')
+    :`<tr class="emptyRow"><td colspan="7">Nenhum registro encontrado</td></tr>`;
+
+  document.getElementById('retornosBody').innerHTML=retornos.length
+    ?retornos.map((r,i)=>`<tr><td class="mono" style="color:var(--muted)">${i+1}</td><td>${clean(r.nome)||'—'}</td><td class="mono">${clean(r.telefone)||'—'}</td><td>${clean(r.data)||'—'}</td><td>${clean(r.hora)||'—'}</td><td>${actionBadge(r.acao)}</td></tr>`).join('')
+    :`<tr class="emptyRow"><td colspan="6">Nenhum retorno encontrado</td></tr>`;
+}
+
+function setTab(t){
+  state.tab=t;
+  document.getElementById('tabEnvios').classList.toggle('active',t==='envios');
+  document.getElementById('tabRetornos').classList.toggle('active',t==='retornos');
+  document.getElementById('enviosPanel').classList.toggle('hidden',t!=='envios');
+  document.getElementById('retornosPanel').classList.toggle('hidden',t!=='retornos');
+}
+
+function setView(v){
+  document.getElementById('dashboardView').classList.toggle('hidden',v!=='dashboard');
+  document.getElementById('adminView').classList.toggle('hidden',v!=='admin');
+  document.getElementById('navDashboard').classList.toggle('active',v==='dashboard');
+  document.getElementById('navAdmin').classList.toggle('active',v==='admin');
+  if(v==='admin'){renderClients();renderAdminCampaignSelect()}
+}
+
+// ADMIN
+function saveClient(){
+  const name=document.getElementById('clientName').value.trim();
+  const email=document.getElementById('clientEmail').value.trim();
+  const pass=document.getElementById('clientPass').value.trim();
+  const campaign=document.getElementById('clientCampaign').value;
+  if(!name||!email||!pass||!campaign){alert('Preencha todos os campos.');return}
+  if(pass.length<6){alert('A senha precisa ter pelo menos 6 caracteres.');return}
+  const list=users().filter(u=>u.email!==email);
+  list.push({name,email,pass,campaign});
+  setUsers(list);
+  document.getElementById('clientName').value='';
+  document.getElementById('clientEmail').value='';
+  document.getElementById('clientPass').value='';
+  renderClients();
+  alert(`Acesso criado para ${name}!`);
+}
+
+function renderClients(){
+  const el=document.getElementById('clientsList');
+  const list=users();
+  el.innerHTML=list.length
+    ?list.map((u,i)=>`<div class="clientItem"><div><strong>${clean(u.name)}</strong><span>${clean(u.email)} · ${clean(u.campaign)}</span></div><button class="btn red" style="padding:8px 12px;font-size:12px" onclick="deleteClient(${i})">Excluir</button></div>`).join('')
+    :'<div class="notice">Nenhum cliente criado ainda.</div>';
+}
+
+function deleteClient(i){
+  if(!confirm('Remover este acesso?'))return;
+  const list=users();list.splice(i,1);setUsers(list);renderClients();
+}
+
+// EXPORT
+function exportRows(){
+  const env=filteredEnvios().map(e=>({tipo:'Envio',campanha:state.current,nome:e.nome||'',telefone:e.telefone||'',data:e.data||'',hora:e.hora||'',status:e.status||'',motivo:e.motivo_falha||'',retorno:''}));
+  const ret=filteredRetornos().map(r=>({tipo:'Retorno',campanha:state.current,nome:r.nome||'',telefone:r.telefone||'',data:r.data||'',hora:r.hora||'',status:'',motivo:'',retorno:r.acao||''}));
+  return[...env,...ret];
+}
+
+function download(name,mime,content){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\uFEFF'+content],{type:mime}));
+  a.download=name;a.click();URL.revokeObjectURL(a.href);
+}
+
+function exportData(type){
+  const rows=exportRows();
+  const cols=['tipo','campanha','nome','telefone','data','hora','status','motivo','retorno'];
+  const camp=(state.current||'campanha').replace(/[^a-z0-9]/gi,'-');
+
+  if(type==='csv'){
+    const csv=[cols.join(';'),...rows.map(r=>cols.map(c=>`"${(r[c]??'').toString().replace(/"/g,'""')}"`).join(';'))].join('\r\n');
+    download(`flowdash-${camp}.csv`,'text/csv;charset=utf-8',csv);
+  }else if(type==='xml'){
+    const xml=`<?xml version="1.0" encoding="UTF-8"?>\n<flowdash campanha="${clean(state.current)}">\n${rows.map(r=>`  <registro>${cols.map(c=>`<${c}>${clean(r[c]??'')}</${c}>`).join('')}</registro>`).join('\n')}\n</flowdash>`;
+    download(`flowdash-${camp}.xml`,'application/xml',xml);
+  }else{
+    const tbl=`<table border="1"><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td>${clean(r[c]??'')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    download(`flowdash-${camp}.xls`,'application/vnd.ms-excel',tbl);
+  }
+}
+
+// INIT — mostra login
+document.getElementById('loginView').classList.remove('hidden');
+</script>
+</body>
+</html>
